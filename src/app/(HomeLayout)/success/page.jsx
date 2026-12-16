@@ -58,7 +58,7 @@ const SuccessComponent = () => {
         }
       )
 
-      if (res?.status === 201) {
+      if ((res?.status === 201 || res?.status === 200) && res?.data?.transaction?.uuid) {
         handleUpdatedata(res?.data?.transaction.uuid)
       }
     } catch (error) {
@@ -81,12 +81,9 @@ const SuccessComponent = () => {
       .get(`/api/stripe-checkout?session_id=${session_id}`)
       .then((response) => {
         const paymentData = response.data
-        const updatedData = {
-          payment_method_status: paymentData.payment_status,
-          payment_details: paymentData,
-        }
         setPaymentDetails(paymentData)
-        postDetails(updatedData)
+        // Backend verifies the session with Stripe itself; send only the id.
+        postDetails({ session_id })
       })
       .catch((error) => {
         console.error('Error fetching session:', error)

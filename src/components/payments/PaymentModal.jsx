@@ -28,7 +28,7 @@ import {
   handleVideoUpload,
   resolveListingGalleryAsset,
 } from '@/libs/uploadAsset'
-import { getCsrfHeaders } from '@/utils/csrf'
+import customAxios from '@/utils/apis/apis'
 import { CloseIcon } from '@/components/Icons'
 import SaleProceedObligationModal from '@/components/shared/SaleProceedObligationModal'
 
@@ -284,29 +284,27 @@ const PaymentModal = ({
         return
       }
 
-      const csrfHeaders = await getCsrfHeaders({
-        'Content-Type': 'application/json',
-      })
-      const res = await fetch('/api/create-payment-intent', {
-        method: 'POST',
-        headers: csrfHeaders,
-        credentials: 'include',
-        body: JSON.stringify({
-          amount: isEvaluationTopUp
-            ? Math.max(200, Math.round(evaluationAmount * 100))
-            : 200,
-          customerId: user?.uuid,
-          email: user.email.trim(),
-        }),
-      })
-
-      const clientIntent = await res.json()
-
-      if (!res.ok || !clientIntent?.clientSecret) {
+      // Backend requires login, uses the account email, and validates the
+      // amount for the given purpose.
+      let clientIntent
+      try {
+        const res = await customAxios.post('/create-payment-intent', {
+          purpose: isEvaluationTopUp ? 'evaluation-top-up' : 'card-setup',
+          ...(isEvaluationTopUp
+            ? { amount: Math.max(200, Math.round(evaluationAmount * 100)) }
+            : {}),
+        })
+        clientIntent = res.data
+      } catch (reqErr) {
         throw new Error(
-          clientIntent?.error ||
-          `Could not start payment (${res.status}). Try again later.`,
+          reqErr?.response?.data?.error ||
+          reqErr?.response?.data?.message ||
+          'Could not start payment. Try again later.',
         )
+      }
+
+      if (!clientIntent?.clientSecret) {
+        throw new Error('Could not start payment. Try again later.')
       }
 
       const cardElement = elements.getElement(CardNumberElement)
