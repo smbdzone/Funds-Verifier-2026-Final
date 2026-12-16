@@ -43,9 +43,9 @@ export default function Login() {
       const res = await customAxios.post('/user/get-token', { code: authCode })
 
       if (res?.data?.message === 'User exist' && res?.data?.user) {
-        await completeUaePassLogin(res.data.user)
+        await completeUaePassLogin(res.data.user, res.data.uaePassToken)
       } else if (res?.data?.email || res?.data?.uuid) {
-        await completeUaePassLogin(res.data)
+        await completeUaePassLogin(res.data, res.data.uaePassToken)
       } else {
         toast.error(res?.data?.error || 'Something went wrong')
       }
@@ -62,7 +62,7 @@ export default function Login() {
     }
   }
 
-  const completeUaePassLogin = async (uaeUser) => {
+  const completeUaePassLogin = async (uaeUser, uaePassToken) => {
     const { firstName, lastName, fullName } = parseUaePassName(
       uaeUser?.fullnameEN,
       uaeUser?.lastnameEN,
@@ -76,6 +76,9 @@ export default function Login() {
       uuid: uaeUser?.uuid,
       userType: uaeUser?.userType,
       phone: uaeUser?.mobile,
+      // Signed by the backend after it verified this user with UAE PASS.
+      // The backend takes the identity from this token, not the fields above.
+      uaePassToken,
     }
 
     if (uaeUser?.userType === 'SOP1') {

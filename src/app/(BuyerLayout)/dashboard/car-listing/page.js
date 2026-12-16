@@ -574,7 +574,9 @@ function Page() {
     } catch (error) {
       console.error('Error during final form submission:', error)
       toast.error(
-        error?.message || 'An error occurred during submission. Please try again.',
+        error?.response?.data?.message ||
+        error?.message ||
+        'An error occurred during submission. Please try again.',
       )
       setLoading(false)
     }
